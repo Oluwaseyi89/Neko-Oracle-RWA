@@ -1,14 +1,14 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable } from "@nestjs/common";
 
 @Injectable()
 export class AppService {
   getHello(): string {
-    return 'Oracle Stock Price API';
+    return "Oracle Stock Price API";
   }
 
   getHealth(): { status: string; timestamp: number } {
     return {
-      status: 'ok',
+      status: "ok",
       timestamp: Date.now(),
     };
   }

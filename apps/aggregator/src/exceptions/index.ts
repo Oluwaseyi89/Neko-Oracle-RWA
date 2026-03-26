@@ -1,1 +1,1 @@
-export * from './normalization.exception';
+export * from "./normalization.exception";

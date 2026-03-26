@@ -1,5 +1,5 @@
-import { Controller, Get, Header, HttpCode, HttpStatus } from '@nestjs/common';
-import { MetricsService } from './metrics.service';
+import { Controller, Get, Header, HttpCode, HttpStatus } from "@nestjs/common";
+import { MetricsService } from "./metrics.service";
 
 /**
  * Metrics controller exposing Prometheus metrics.
@@ -13,9 +13,9 @@ export class MetricsController {
   /**
    * Prometheus metrics endpoint. Returns metrics in text format for Prometheus server to scrape.
    */
-  @Get('metrics')
+  @Get("metrics")
   @HttpCode(HttpStatus.OK)
-  @Header('Content-Type', 'text/plain; version=0.0.4; charset=utf-8')
+  @Header("Content-Type", "text/plain; version=0.0.4; charset=utf-8")
   async getMetrics(): Promise<string> {
     return this.metricsService.getMetrics();
   }

@@ -8,17 +8,17 @@
 
 <!-- List the specific requirements that need to be met to resolve this issue. -->
 
-- 
-- 
-- 
+-
+-
+-
 
 ## 🎯 Acceptance Criteria
 
 <!-- Define the specific conditions that must be met for this issue to be considered complete. -->
 
-- [ ] 
-- [ ] 
-- [ ] 
+- [ ]
+- [ ]
+- [ ]
 
 ## 📁 Expected files to change/structure
 
@@ -26,8 +26,6 @@
 
 -
 -
--
-
----
+- ***
 
 Thank you for taking this issue! You are helping us make RWAs consumer friendly on Stellar.

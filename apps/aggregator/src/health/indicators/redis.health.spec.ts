@@ -1,9 +1,9 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { ConfigService } from '@nestjs/config';
-import { HealthCheckError } from '@nestjs/terminus';
-import { RedisHealthIndicator } from './redis.health';
+import { Test, TestingModule } from "@nestjs/testing";
+import { ConfigService } from "@nestjs/config";
+import { HealthCheckError } from "@nestjs/terminus";
+import { RedisHealthIndicator } from "./redis.health";
 
-describe('RedisHealthIndicator', () => {
+describe("RedisHealthIndicator", () => {
   let indicator: RedisHealthIndicator;
   let configService: ConfigService;
 
@@ -22,32 +22,32 @@ describe('RedisHealthIndicator', () => {
     configService = module.get<ConfigService>(ConfigService);
   });
 
-  it('should be defined', () => {
+  it("should be defined", () => {
     expect(indicator).toBeDefined();
   });
 
   it('should return up with "not configured" when REDIS_URL is not set', async () => {
     jest.mocked(configService.get).mockReturnValue(undefined);
-    const result = await indicator.isHealthy('redis');
+    const result = await indicator.isHealthy("redis");
     expect(result).toEqual({
-      redis: { status: 'up', message: 'Redis not configured (skipped)' },
+      redis: { status: "up", message: "Redis not configured (skipped)" },
     });
   });
 
   it('should return up with "not configured" when REDIS_URL is empty string', async () => {
-    jest.mocked(configService.get).mockReturnValue('');
-    const result = await indicator.isHealthy('redis');
+    jest.mocked(configService.get).mockReturnValue("");
+    const result = await indicator.isHealthy("redis");
     expect(result).toEqual({
-      redis: { status: 'up', message: 'Redis not configured (skipped)' },
+      redis: { status: "up", message: "Redis not configured (skipped)" },
     });
   });
 
-  it('should check Redis when REDIS_URL is set', async () => {
-    jest.mocked(configService.get).mockReturnValue('redis://localhost:6379');
+  it("should check Redis when REDIS_URL is set", async () => {
+    jest.mocked(configService.get).mockReturnValue("redis://localhost:6379");
     try {
-      const result = await indicator.isHealthy('redis');
+      const result = await indicator.isHealthy("redis");
       expect(result.redis).toBeDefined();
-      expect(result.redis.status).toBe('up');
+      expect(result.redis.status).toBe("up");
     } catch (err) {
       expect(err).toBeInstanceOf(HealthCheckError);
       expect((err as HealthCheckError).causes).toBeDefined();

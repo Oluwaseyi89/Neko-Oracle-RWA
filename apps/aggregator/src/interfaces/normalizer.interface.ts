@@ -1,5 +1,8 @@
-import { RawPrice } from '@oracle-stocks/shared';
-import { NormalizedPriceRecord, NormalizedSource } from './normalized-price.interface';
+import type { RawPrice } from "@oracle-stocks/shared";
+import {
+  NormalizedPriceRecord,
+  NormalizedSource,
+} from "./normalized-price.interface";
 
 /**
  * Interface for source-specific normalization strategies.

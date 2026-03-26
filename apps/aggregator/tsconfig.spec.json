@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["src/*"],
+      "@oracle-stocks/shared": ["../../packages/shared/src/index.ts"],
+      "@oracle-stocks/shared/*": ["../../packages/shared/src/*"]
+    }
+  }
+}

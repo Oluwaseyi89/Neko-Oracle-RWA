@@ -1,8 +1,8 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { ConfigService } from '@nestjs/config';
-import { PriceFetcherService } from './price-fetcher.service';
+import { Test, TestingModule } from "@nestjs/testing";
+import { ConfigService } from "@nestjs/config";
+import { PriceFetcherService } from "./price-fetcher.service";
 
-describe('PriceFetcherService', () => {
+describe("PriceFetcherService", () => {
   let service: PriceFetcherService;
   let configService: jest.Mocked<ConfigService>;
 
@@ -10,7 +10,7 @@ describe('PriceFetcherService', () => {
     const mockConfigService = {
       get: jest.fn((key: string, defaultValue?: unknown) => {
         const config: Record<string, unknown> = {
-          STOCK_SYMBOLS: 'AAPL,GOOGL,MSFT',
+          STOCK_SYMBOLS: "AAPL,GOOGL,MSFT",
         };
         return config[key] ?? defaultValue;
       }),
@@ -27,44 +27,47 @@ describe('PriceFetcherService', () => {
     configService = module.get(ConfigService);
   });
 
-  describe('constructor', () => {
-    it('should be defined', () => {
+  describe("constructor", () => {
+    it("should be defined", () => {
       expect(service).toBeDefined();
     });
 
-    it('should read symbols from config', () => {
-      expect(configService.get).toHaveBeenCalledWith('STOCK_SYMBOLS', 'AAPL,GOOGL,MSFT,TSLA');
+    it("should read symbols from config", () => {
+      expect(configService.get).toHaveBeenCalledWith(
+        "STOCK_SYMBOLS",
+        "AAPL,GOOGL,MSFT,TSLA",
+      );
     });
 
-    it('should parse symbols correctly', () => {
-      expect(service.getSymbols()).toEqual(['AAPL', 'GOOGL', 'MSFT']);
+    it("should parse symbols correctly", () => {
+      expect(service.getSymbols()).toEqual(["AAPL", "GOOGL", "MSFT"]);
     });
   });
 
-  describe('fetchRawPrices', () => {
-    it('should fetch prices for all configured symbols', async () => {
+  describe("fetchRawPrices", () => {
+    it("should fetch prices for all configured symbols", async () => {
       const prices = await service.fetchRawPrices();
 
       expect(prices).toHaveLength(3); // One price per symbol from MockProvider
-      expect(prices.map(p => p.symbol)).toEqual(['AAPL', 'GOOGL', 'MSFT']);
+      expect(prices.map((p) => p.symbol)).toEqual(["AAPL", "GOOGL", "MSFT"]);
     });
 
-    it('should return prices with correct structure', async () => {
+    it("should return prices with correct structure", async () => {
       const prices = await service.fetchRawPrices();
 
-      prices.forEach(price => {
-        expect(price).toHaveProperty('symbol');
-        expect(price).toHaveProperty('price');
-        expect(price).toHaveProperty('timestamp');
-        expect(price).toHaveProperty('source');
-        expect(typeof price.symbol).toBe('string');
-        expect(typeof price.price).toBe('number');
-        expect(typeof price.timestamp).toBe('number');
-        expect(price.source).toBe('MockProvider');
+      prices.forEach((price) => {
+        expect(price).toHaveProperty("symbol");
+        expect(price).toHaveProperty("price");
+        expect(price).toHaveProperty("timestamp");
+        expect(price).toHaveProperty("source");
+        expect(typeof price.symbol).toBe("string");
+        expect(typeof price.price).toBe("number");
+        expect(typeof price.timestamp).toBe("number");
+        expect(price.source).toBe("MockProvider");
       });
     });
 
-    it('should store fetched prices', async () => {
+    it("should store fetched prices", async () => {
       expect(service.getRawPrices()).toHaveLength(0);
 
       await service.fetchRawPrices();
@@ -73,12 +76,12 @@ describe('PriceFetcherService', () => {
     });
   });
 
-  describe('getRawPrices', () => {
-    it('should return empty array initially', () => {
+  describe("getRawPrices", () => {
+    it("should return empty array initially", () => {
       expect(service.getRawPrices()).toEqual([]);
     });
 
-    it('should return fetched prices', async () => {
+    it("should return fetched prices", async () => {
       await service.fetchRawPrices();
       const prices = service.getRawPrices();
 
@@ -86,17 +89,17 @@ describe('PriceFetcherService', () => {
     });
   });
 
-  describe('getSymbols', () => {
-    it('should return configured symbols', () => {
+  describe("getSymbols", () => {
+    it("should return configured symbols", () => {
       const symbols = service.getSymbols();
 
       expect(Array.isArray(symbols)).toBe(true);
-      expect(symbols).toContain('AAPL');
-      expect(symbols).toContain('GOOGL');
-      expect(symbols).toContain('MSFT');
+      expect(symbols).toContain("AAPL");
+      expect(symbols).toContain("GOOGL");
+      expect(symbols).toContain("MSFT");
     });
 
-    it('should return a copy of symbols array', () => {
+    it("should return a copy of symbols array", () => {
       const symbols1 = service.getSymbols();
       const symbols2 = service.getSymbols();
 
@@ -105,12 +108,12 @@ describe('PriceFetcherService', () => {
     });
   });
 
-  describe('symbol parsing', () => {
-    it('should handle symbols with extra whitespace', async () => {
+  describe("symbol parsing", () => {
+    it("should handle symbols with extra whitespace", async () => {
       const mockConfigWithSpaces = {
         get: jest.fn((key: string, defaultValue?: unknown) => {
-          if (key === 'STOCK_SYMBOLS') {
-            return '  AAPL , GOOGL  , MSFT  ';
+          if (key === "STOCK_SYMBOLS") {
+            return "  AAPL , GOOGL  , MSFT  ";
           }
           return defaultValue;
         }),
@@ -123,15 +126,16 @@ describe('PriceFetcherService', () => {
         ],
       }).compile();
 
-      const serviceWithSpaces = module.get<PriceFetcherService>(PriceFetcherService);
-      expect(serviceWithSpaces.getSymbols()).toEqual(['AAPL', 'GOOGL', 'MSFT']);
+      const serviceWithSpaces =
+        module.get<PriceFetcherService>(PriceFetcherService);
+      expect(serviceWithSpaces.getSymbols()).toEqual(["AAPL", "GOOGL", "MSFT"]);
     });
 
-    it('should filter out empty symbols', async () => {
+    it("should filter out empty symbols", async () => {
       const mockConfigWithEmpty = {
         get: jest.fn((key: string, defaultValue?: unknown) => {
-          if (key === 'STOCK_SYMBOLS') {
-            return 'AAPL,,GOOGL,,,MSFT';
+          if (key === "STOCK_SYMBOLS") {
+            return "AAPL,,GOOGL,,,MSFT";
           }
           return defaultValue;
         }),
@@ -144,11 +148,12 @@ describe('PriceFetcherService', () => {
         ],
       }).compile();
 
-      const serviceWithEmpty = module.get<PriceFetcherService>(PriceFetcherService);
-      expect(serviceWithEmpty.getSymbols()).toEqual(['AAPL', 'GOOGL', 'MSFT']);
+      const serviceWithEmpty =
+        module.get<PriceFetcherService>(PriceFetcherService);
+      expect(serviceWithEmpty.getSymbols()).toEqual(["AAPL", "GOOGL", "MSFT"]);
     });
 
-    it('should use default symbols when env var is not set', async () => {
+    it("should use default symbols when env var is not set", async () => {
       const mockConfigDefault = {
         get: jest.fn((key: string, defaultValue?: unknown) => defaultValue),
       };
@@ -160,8 +165,14 @@ describe('PriceFetcherService', () => {
         ],
       }).compile();
 
-      const serviceDefault = module.get<PriceFetcherService>(PriceFetcherService);
-      expect(serviceDefault.getSymbols()).toEqual(['AAPL', 'GOOGL', 'MSFT', 'TSLA']);
+      const serviceDefault =
+        module.get<PriceFetcherService>(PriceFetcherService);
+      expect(serviceDefault.getSymbols()).toEqual([
+        "AAPL",
+        "GOOGL",
+        "MSFT",
+        "TSLA",
+      ]);
     });
   });
 });

@@ -1,4 +1,4 @@
-import { NormalizedPrice } from './normalized-price.interface';
+import { NormalizedPrice } from "./normalized-price.interface";
 
 /**
  * Interface for aggregation strategy implementations

@@ -14,6 +14,7 @@ This is a demonstration repository showing how to interact with and build on top
 ## Purpose
 
 The demo contracts in this directory serve as examples of:
+
 - How to read price data from the oracle
 - How to build applications that depend on stock price feeds
 - Integration patterns for Stellar smart contracts

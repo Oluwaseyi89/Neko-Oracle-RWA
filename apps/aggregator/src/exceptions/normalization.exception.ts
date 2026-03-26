@@ -1,4 +1,4 @@
-import { RawPrice } from '@oracle-stocks/shared';
+import type { RawPrice } from "@oracle-stocks/shared";
 
 /**
  * Base exception for normalization errors
@@ -10,7 +10,7 @@ export class NormalizationException extends Error {
     public readonly cause?: Error,
   ) {
     super(message);
-    this.name = 'NormalizationException';
+    this.name = "NormalizationException";
     Error.captureStackTrace(this, this.constructor);
   }
 }
@@ -21,7 +21,7 @@ export class NormalizationException extends Error {
 export class ValidationException extends NormalizationException {
   constructor(message: string, rawPrice?: RawPrice) {
     super(message, rawPrice);
-    this.name = 'ValidationException';
+    this.name = "ValidationException";
   }
 }
 
@@ -31,6 +31,6 @@ export class ValidationException extends NormalizationException {
 export class NoNormalizerFoundException extends NormalizationException {
   constructor(source: string, rawPrice?: RawPrice) {
     super(`No normalizer found for source: ${source}`, rawPrice);
-    this.name = 'NoNormalizerFoundException';
+    this.name = "NoNormalizerFoundException";
   }
 }

@@ -5,6 +5,7 @@
 ### Core Implementation
 
 ✅ **AggregationService** - Main service for calculating consensus prices
+
 - Configurable minimum source requirements
 - Time window filtering (configurable, default 30s)
 - Multiple aggregation method support
@@ -12,17 +13,20 @@
 - Comprehensive error handling and validation
 
 ✅ **Aggregation Strategies** (Strategy Pattern)
+
 - **Weighted Average**: Rewards trusted sources, smooth consensus
 - **Median**: Resistant to outliers, manipulation-proof
 - **Trimmed Mean**: Balanced approach removing extremes
 
 ✅ **Confidence Metrics**
+
 - Standard deviation calculation
 - Price spread (min/max percentage)
 - Variance measurement
 - Confidence score (0-100) based on source count, spread, and deviation
 
 ✅ **Configuration System**
+
 - Source weight configuration (per-source reliability)
 - Environment variable support
 - Custom weight overrides at runtime
@@ -31,12 +35,14 @@
 ### Testing
 
 ✅ **Comprehensive Test Coverage: 88.88%**
+
 - 69 test cases total
 - Services: 97.7% coverage
 - Strategies: 98.24% coverage
 - Config: 100% coverage
 
 Test Suites:
+
 - `aggregation.service.spec.ts` - 37 tests
 - `weighted-average.aggregator.spec.ts` - 10 tests
 - `median.aggregator.spec.ts` - 12 tests
@@ -45,6 +51,7 @@ Test Suites:
 ### Documentation
 
 ✅ **Comprehensive README.md**
+
 - Detailed method explanations with use cases
 - Configuration guide
 - Usage examples
@@ -52,11 +59,13 @@ Test Suites:
 - Performance considerations
 
 ✅ **Code Documentation**
+
 - TSDoc comments on all public methods
 - Interface documentation
 - Inline comments explaining algorithms
 
 ✅ **Demo Script**
+
 - 5 real-world scenarios
 - Shows all aggregation methods
 - Demonstrates confidence scoring
@@ -65,49 +74,56 @@ Test Suites:
 ## 📁 Files Created/Modified
 
 ### Interfaces
+
 - `src/interfaces/normalized-price.interface.ts` - Input data structure
 - `src/interfaces/aggregated-price.interface.ts` - Output data structure
 - `src/interfaces/aggregator.interface.ts` - Strategy pattern interface
 - `src/interfaces/aggregation-config.interface.ts` - Configuration types
 
 ### Strategies
+
 - `src/strategies/aggregators/weighted-average.aggregator.ts` - Weighted average implementation
 - `src/strategies/aggregators/median.aggregator.ts` - Median implementation
 - `src/strategies/aggregators/trimmed-mean.aggregator.ts` - Trimmed mean implementation
 
 ### Services
+
 - `src/services/aggregation.service.ts` - Main aggregation service
 - `src/services/aggregation.service.spec.ts` - Service tests
 
 ### Configuration
+
 - `src/config/source-weights.config.ts` - Source reliability weights
 - `.env.example` - Environment configuration template
 
 ### Tests
+
 - `src/strategies/aggregators/weighted-average.aggregator.spec.ts`
 - `src/strategies/aggregators/median.aggregator.spec.ts`
 - `src/strategies/aggregators/trimmed-mean.aggregator.spec.ts`
 
 ### Documentation
+
 - `README.md` - Comprehensive documentation (updated)
 - `src/demo.ts` - Interactive demo script
 
 ### Module Configuration
+
 - `src/app.module.ts` - Updated with new providers
 
 ## 🎯 Acceptance Criteria Status
 
-| Criteria | Status |
-|----------|--------|
-| Service correctly calculates weighted average | ✅ |
-| Service correctly calculates median | ✅ |
-| Service calculates trimmed mean by discarding extremes | ✅ |
-| Confidence metrics produced (std dev, spread, confidence 0-100) | ✅ |
-| Minimum 3 sources required (configurable) | ✅ |
-| Weights per source configurable | ✅ |
-| Start and end timestamps added | ✅ |
-| Unit tests exist with >85% coverage | ✅ 88.88% |
-| Methods documented | ✅ |
+| Criteria                                                        | Status    |
+| --------------------------------------------------------------- | --------- |
+| Service correctly calculates weighted average                   | ✅        |
+| Service correctly calculates median                             | ✅        |
+| Service calculates trimmed mean by discarding extremes          | ✅        |
+| Confidence metrics produced (std dev, spread, confidence 0-100) | ✅        |
+| Minimum 3 sources required (configurable)                       | ✅        |
+| Weights per source configurable                                 | ✅        |
+| Start and end timestamps added                                  | ✅        |
+| Unit tests exist with >85% coverage                             | ✅ 88.88% |
+| Methods documented                                              | ✅        |
 
 ## 📊 Demo Results
 

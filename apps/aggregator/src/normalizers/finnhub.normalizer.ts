@@ -1,6 +1,6 @@
-import { RawPrice } from '@oracle-stocks/shared';
-import { NormalizedSource } from '../interfaces/normalized-price.interface';
-import { BaseNormalizer } from './base.normalizer';
+import type { RawPrice } from "@oracle-stocks/shared";
+import { NormalizedSource } from "../interfaces/normalized-price.interface";
+import { BaseNormalizer } from "./base.normalizer";
 
 /**
  * Normalizer for Finnhub data source.
@@ -9,11 +9,11 @@ import { BaseNormalizer } from './base.normalizer';
  * - Exchange prefix format like "US-AAPL", "CRYPTO-BTC"
  */
 export class FinnhubNormalizer extends BaseNormalizer {
-  readonly name = 'FinnhubNormalizer';
+  readonly name = "FinnhubNormalizer";
   readonly source = NormalizedSource.FINNHUB;
-  readonly version = '1.0.0';
+  readonly version = "1.0.0";
 
-  private readonly SOURCE_IDENTIFIERS = ['finnhub'];
+  private readonly SOURCE_IDENTIFIERS = ["finnhub"];
 
   canNormalize(rawPrice: RawPrice): boolean {
     const sourceLower = rawPrice.source.toLowerCase();
@@ -26,7 +26,7 @@ export class FinnhubNormalizer extends BaseNormalizer {
     // Remove Finnhub exchange prefix format
     // e.g., "US-AAPL" -> "AAPL", "CRYPTO-BTC" -> "BTC"
     const prefixPattern = /^(US|CRYPTO|FX|INDICES)-/i;
-    normalized = normalized.replace(prefixPattern, '');
+    normalized = normalized.replace(prefixPattern, "");
 
     return normalized;
   }

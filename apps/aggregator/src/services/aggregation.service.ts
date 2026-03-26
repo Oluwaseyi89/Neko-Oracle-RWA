@@ -1,13 +1,14 @@
-import { Injectable, Logger, Optional } from '@nestjs/common';
-import { NormalizedPrice } from '../interfaces/normalized-price.interface';
-import { AggregatedPrice } from '../interfaces/aggregated-price.interface';
-import { IAggregator } from '../interfaces/aggregator.interface';
-import { WeightedAverageAggregator } from '../strategies/aggregators/weighted-average.aggregator';
-import { MedianAggregator } from '../strategies/aggregators/median.aggregator';
-import { TrimmedMeanAggregator } from '../strategies/aggregators/trimmed-mean.aggregator';
-import { getSourceWeight } from '../config/source-weights.config';
-import { MetricsService } from '../metrics/metrics.service';
-import { DebugService } from '../debug/debug.service';
+import { Injectable, Logger, Optional } from "@nestjs/common";
+import { NormalizedPrice } from "../interfaces/normalized-price.interface";
+import { AggregatedPrice } from "../interfaces/aggregated-price.interface";
+import { IAggregator } from "../interfaces/aggregator.interface";
+import { WeightedAverageAggregator } from "../strategies/aggregators/weighted-average.aggregator";
+import { MedianAggregator } from "../strategies/aggregators/median.aggregator";
+import { TrimmedMeanAggregator } from "../strategies/aggregators/trimmed-mean.aggregator";
+import { getSourceWeight } from "../config/source-weights.config";
+import { MetricsService } from "../metrics/metrics.service";
+import { DebugService } from "../debug/debug.service";
+import { OutlierDetectionService } from "./outlier-detection.service";
 
 /**
  * Configuration options for the aggregation service
@@ -15,23 +16,26 @@ import { DebugService } from '../debug/debug.service';
 export interface AggregationOptions {
   /** Minimum number of sources required (default: 3) */
   minSources?: number;
-  
+
   /** Time window in milliseconds (default: 30000) */
   timeWindowMs?: number;
-  
+
   /** Aggregation method to use */
-  method?: 'weighted-average' | 'median' | 'trimmed-mean';
-  
+  method?: "weighted-average" | "median" | "trimmed-mean";
+
   /** Custom weights per source (overrides config) */
   customWeights?: Map<string, number>;
-  
+
   /** Trim percentage for trimmed-mean (default: 0.2) */
   trimPercentage?: number;
+
+  /** Enable outlier filtering before aggregation (default: false) */
+  applyOutlierFiltering?: boolean;
 }
 
 /**
  * Aggregation Service
- * 
+ *
  * Core service that calculates consensus prices from multiple sources.
  * Supports multiple aggregation strategies and provides confidence metrics.
  */
@@ -43,17 +47,19 @@ export class AggregationService {
   constructor(
     @Optional() private readonly metricsService?: MetricsService,
     @Optional() private readonly debugService?: DebugService,
+    @Optional()
+    private readonly outlierDetectionService?: OutlierDetectionService,
   ) {
     // Initialize all aggregation strategies
     this.aggregators = new Map<string, IAggregator>();
-    this.aggregators.set('weighted-average', new WeightedAverageAggregator());
-    this.aggregators.set('median', new MedianAggregator());
-    this.aggregators.set('trimmed-mean', new TrimmedMeanAggregator(0.2));
+    this.aggregators.set("weighted-average", new WeightedAverageAggregator());
+    this.aggregators.set("median", new MedianAggregator());
+    this.aggregators.set("trimmed-mean", new TrimmedMeanAggregator(0.2));
   }
 
   /**
    * Aggregate prices for a specific symbol
-   * 
+   *
    * @param symbol Trading symbol (e.g., AAPL, GOOGL)
    * @param prices Array of normalized prices from different sources
    * @param options Configuration options for aggregation
@@ -66,13 +72,14 @@ export class AggregationService {
     options: AggregationOptions = {},
   ): AggregatedPrice {
     const startTime = Date.now();
-    const method: 'weighted-average' | 'median' | 'trimmed-mean' =
-      options.method ?? 'weighted-average';
+    const method: "weighted-average" | "median" | "trimmed-mean" =
+      options.method ?? "weighted-average";
     const {
       minSources = 3,
       timeWindowMs = 30000,
       customWeights,
       trimPercentage = 0.2,
+      applyOutlierFiltering = false,
     } = options;
 
     try {
@@ -82,7 +89,7 @@ export class AggregationService {
       // Filter prices within time window
       const now = Date.now();
       const windowStart = now - timeWindowMs;
-      const recentPrices = prices.filter(p => p.timestamp >= windowStart);
+      const recentPrices = prices.filter((p) => p.timestamp >= windowStart);
 
       // Check minimum sources after filtering
       if (recentPrices.length < minSources) {
@@ -91,11 +98,24 @@ export class AggregationService {
         );
       }
 
+      const aggregationInput =
+        applyOutlierFiltering && this.outlierDetectionService
+          ? this.outlierDetectionService.getCleanPrices(
+              this.outlierDetectionService.detect(symbol, recentPrices),
+            )
+          : recentPrices;
+
+      if (aggregationInput.length < minSources) {
+        throw new Error(
+          `Insufficient non-outlier sources for ${symbol}. Required: ${minSources}, Found: ${aggregationInput.length}`,
+        );
+      }
+
       // Get aggregator strategy
       let aggregator = this.aggregators.get(method);
 
       // Special handling for trimmed-mean with custom percentage
-      if (method === 'trimmed-mean' && trimPercentage !== 0.2) {
+      if (method === "trimmed-mean" && trimPercentage !== 0.2) {
         aggregator = new TrimmedMeanAggregator(trimPercentage);
       }
 
@@ -104,24 +124,27 @@ export class AggregationService {
       }
 
       // Prepare weights
-      const weights = this.prepareWeights(recentPrices, customWeights);
+      const weights = this.prepareWeights(aggregationInput, customWeights);
 
       // Calculate consensus price
-      const consensusPrice = aggregator.aggregate(recentPrices, weights);
+      const consensusPrice = aggregator.aggregate(aggregationInput, weights);
 
       // Calculate confidence metrics
-      const metrics = this.calculateMetrics(recentPrices);
+      const metrics = this.calculateMetrics(aggregationInput);
 
       // Calculate confidence score (0-100)
-      const confidence = this.calculateConfidence(metrics, recentPrices.length);
+      const confidence = this.calculateConfidence(
+        metrics,
+        aggregationInput.length,
+      );
 
       // Get time range
-      const timestamps = recentPrices.map(p => p.timestamp);
+      const timestamps = aggregationInput.map((p) => p.timestamp);
       const startTimestamp = Math.min(...timestamps);
       const endTimestamp = Math.max(...timestamps);
 
       // Get unique sources
-      const sources = [...new Set(recentPrices.map(p => p.source))];
+      const sources = [...new Set(aggregationInput.map((p) => p.source))];
 
       const result: AggregatedPrice = {
         symbol,
@@ -130,7 +153,7 @@ export class AggregationService {
         confidence,
         metrics: {
           ...metrics,
-          sourceCount: recentPrices.length,
+          sourceCount: aggregationInput.length,
         },
         startTimestamp,
         endTimestamp,
@@ -143,7 +166,7 @@ export class AggregationService {
           `(method: ${method}, confidence: ${confidence.toFixed(1)}%, sources: ${sources.length})`,
       );
 
-      this.debugService?.setLastNormalized(symbol, recentPrices);
+      this.debugService?.setLastNormalized(symbol, aggregationInput);
       this.debugService?.setLastAggregated(symbol, result);
       this.metricsService?.recordAggregation(
         method,
@@ -159,7 +182,7 @@ export class AggregationService {
 
   /**
    * Aggregate prices for multiple symbols
-   * 
+   *
    * @param pricesBySymbol Map of symbol to array of normalized prices
    * @param options Configuration options
    * @returns Map of symbol to aggregated price
@@ -175,9 +198,7 @@ export class AggregationService {
         const aggregated = this.aggregate(symbol, prices, options);
         results.set(symbol, aggregated);
       } catch (error) {
-        this.logger.error(
-          `Failed to aggregate ${symbol}: ${error.message}`,
-        );
+        this.logger.error(`Failed to aggregate ${symbol}: ${error.message}`);
       }
     }
 
@@ -192,16 +213,16 @@ export class AggregationService {
     prices: NormalizedPrice[],
     minSources: number,
   ): void {
-    if (!symbol || symbol.trim() === '') {
-      throw new Error('Symbol cannot be empty');
+    if (!symbol || symbol.trim() === "") {
+      throw new Error("Symbol cannot be empty");
     }
 
     if (!prices || prices.length === 0) {
-      throw new Error('Prices array cannot be empty');
+      throw new Error("Prices array cannot be empty");
     }
 
     if (minSources < 1) {
-      throw new Error('Minimum sources must be at least 1');
+      throw new Error("Minimum sources must be at least 1");
     }
 
     if (prices.length < minSources) {
@@ -211,7 +232,7 @@ export class AggregationService {
     }
 
     // Validate all prices are for the same symbol
-    const invalidPrices = prices.filter(p => p.symbol !== symbol);
+    const invalidPrices = prices.filter((p) => p.symbol !== symbol);
     if (invalidPrices.length > 0) {
       throw new Error(
         `All prices must be for symbol ${symbol}, found ${invalidPrices.length} mismatched`,
@@ -219,7 +240,9 @@ export class AggregationService {
     }
 
     // Validate price values
-    const invalidValues = prices.filter(p => !isFinite(p.price) || p.price <= 0);
+    const invalidValues = prices.filter(
+      (p) => !isFinite(p.price) || p.price <= 0,
+    );
     if (invalidValues.length > 0) {
       throw new Error(`Found ${invalidValues.length} invalid price values`);
     }
@@ -235,7 +258,7 @@ export class AggregationService {
     const weights = new Map<string, number>();
 
     // Get unique sources
-    const sources = new Set(prices.map(p => p.source));
+    const sources = new Set(prices.map((p) => p.source));
 
     for (const source of sources) {
       // Priority: custom weights > config weights
@@ -254,12 +277,14 @@ export class AggregationService {
     spread: number;
     variance: number;
   } {
-    const priceValues = prices.map(p => p.price);
-    const mean = priceValues.reduce((sum, p) => sum + p, 0) / priceValues.length;
+    const priceValues = prices.map((p) => p.price);
+    const mean =
+      priceValues.reduce((sum, p) => sum + p, 0) / priceValues.length;
 
     // Calculate variance
-    const squaredDiffs = priceValues.map(p => Math.pow(p - mean, 2));
-    const variance = squaredDiffs.reduce((sum, sq) => sum + sq, 0) / squaredDiffs.length;
+    const squaredDiffs = priceValues.map((p) => Math.pow(p - mean, 2));
+    const variance =
+      squaredDiffs.reduce((sum, sq) => sum + sq, 0) / squaredDiffs.length;
 
     // Standard deviation
     const standardDeviation = Math.sqrt(variance);
@@ -278,7 +303,7 @@ export class AggregationService {
 
   /**
    * Calculate confidence score (0-100) based on metrics
-   * 
+   *
    * Higher confidence when:
    * - Low spread (prices agree)
    * - Low standard deviation (consistent prices)

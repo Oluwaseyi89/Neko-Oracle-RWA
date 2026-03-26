@@ -1,6 +1,6 @@
-import { Injectable } from '@nestjs/common';
-import { AggregatedPrice } from '../interfaces/aggregated-price.interface';
-import { NormalizedPrice } from '../interfaces/normalized-price.interface';
+import { Injectable } from "@nestjs/common";
+import { AggregatedPrice } from "../interfaces/aggregated-price.interface";
+import { NormalizedPrice } from "../interfaces/normalized-price.interface";
 
 export interface LastPricesDto {
   aggregated: Record<string, AggregatedPrice>;

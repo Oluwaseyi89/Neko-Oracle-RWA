@@ -12,4 +12,4 @@ This directory contains detailed documentation for the Stellar Stock Price Oracl
 
 ---
 
-📝 *Documentation will be added as the project develops.*
+📝 _Documentation will be added as the project develops._

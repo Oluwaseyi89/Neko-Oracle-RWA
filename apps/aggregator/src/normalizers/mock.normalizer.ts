@@ -1,6 +1,6 @@
-import { RawPrice } from '@oracle-stocks/shared';
-import { NormalizedSource } from '../interfaces/normalized-price.interface';
-import { BaseNormalizer } from './base.normalizer';
+import type { RawPrice } from "@oracle-stocks/shared";
+import { NormalizedSource } from "../interfaces/normalized-price.interface";
+import { BaseNormalizer } from "./base.normalizer";
 
 /**
  * Normalizer for Mock data source (used for testing/development).
@@ -8,12 +8,12 @@ import { BaseNormalizer } from './base.normalizer';
  * Performs basic pass-through normalization with standard cleaning.
  */
 export class MockNormalizer extends BaseNormalizer {
-  readonly name = 'MockNormalizer';
+  readonly name = "MockNormalizer";
   readonly source = NormalizedSource.MOCK;
-  readonly version = '1.0.0';
+  readonly version = "1.0.0";
 
   canNormalize(rawPrice: RawPrice): boolean {
-    return rawPrice.source.toLowerCase().includes('mock');
+    return rawPrice.source.toLowerCase().includes("mock");
   }
 
   normalizeSymbol(symbol: string): string {

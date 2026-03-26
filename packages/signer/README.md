@@ -5,6 +5,7 @@ Produces cryptographically signed proofs of aggregated stock prices.
 ## Overview
 
 This package provides:
+
 - Cryptographic signing of price data
 - Proof generation for price attestations
 - Signature verification utilities
@@ -68,7 +69,7 @@ npm run lint
 After building, import the package in your application:
 
 ```typescript
-import { PriceData, SignedPriceProof } from '@oracle-stocks/signer';
+import { PriceData, SignedPriceProof } from "@oracle-stocks/signer";
 ```
 
 ## Project Structure

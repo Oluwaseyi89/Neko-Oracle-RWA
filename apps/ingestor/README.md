@@ -51,12 +51,12 @@ FETCH_INTERVAL_MS=60000
 STOCK_SYMBOLS=AAPL,GOOGL,MSFT,TSLA
 ```
 
-| Variable | Required | Default | Description |
-|----------|----------|---------|-------------|
-| `PORT` | No | `3000` | HTTP server port |
-| `FINNHUB_API_KEY` | **Yes** | — | API key from Finnhub |
-| `FETCH_INTERVAL_MS` | No | `60000` | Polling interval in milliseconds |
-| `STOCK_SYMBOLS` | No | — | Comma-separated list of symbols to fetch |
+| Variable            | Required | Default | Description                              |
+| ------------------- | -------- | ------- | ---------------------------------------- |
+| `PORT`              | No       | `3000`  | HTTP server port                         |
+| `FINNHUB_API_KEY`   | **Yes**  | —       | API key from Finnhub                     |
+| `FETCH_INTERVAL_MS` | No       | `60000` | Polling interval in milliseconds         |
+| `STOCK_SYMBOLS`     | No       | —       | Comma-separated list of symbols to fetch |
 
 ### Running the Service
 
@@ -112,19 +112,19 @@ curl http://localhost:3000/prices/AAPL
 {
   "source": "Finnhub",
   "symbol": "AAPL",
-  "price": 150.20,
+  "price": 150.2,
   "timestamp": 1706540400000
 }
 ```
 
 **Response Fields:**
 
-| Field       | Type     | Description                            |
-|-------------|----------|----------------------------------------|
-| `source`    | `string` | Data provider identifier               |
-| `symbol`    | `string` | Stock ticker symbol (uppercase)        |
-| `price`     | `number` | Current price in USD                   |
-| `timestamp` | `number` | Unix timestamp in milliseconds         |
+| Field       | Type     | Description                     |
+| ----------- | -------- | ------------------------------- |
+| `source`    | `string` | Data provider identifier        |
+| `symbol`    | `string` | Stock ticker symbol (uppercase) |
+| `price`     | `number` | Current price in USD            |
+| `timestamp` | `number` | Unix timestamp in milliseconds  |
 
 ## Architecture
 
@@ -145,6 +145,7 @@ curl http://localhost:3000/prices/AAPL
 ```
 
 **Flows:**
+
 - **Scheduled:** The `SchedulerService` triggers `PriceFetcherService` at a configurable interval to fetch all configured symbols automatically.
 - **On-Demand:** REST endpoints allow fetching a specific symbol's price via HTTP.
 

@@ -4,14 +4,14 @@ import {
   HttpCode,
   HttpStatus,
   ServiceUnavailableException,
-} from '@nestjs/common';
+} from "@nestjs/common";
 import {
   HealthCheckService,
   HealthCheck,
   HealthCheckResult,
-} from '@nestjs/terminus';
-import { RedisHealthIndicator } from './indicators/redis.health';
-import { IngestorHealthIndicator } from './indicators/ingestor.health';
+} from "@nestjs/terminus";
+import { RedisHealthIndicator } from "./indicators/redis.health";
+import { IngestorHealthIndicator } from "./indicators/ingestor.health";
 
 /** Start time for uptime calculation */
 const startTime = Date.now();
@@ -36,15 +36,15 @@ export class HealthController {
    * Full health check. Verifies connectivity to Redis (if configured) and Ingestor (if configured).
    * Returns 200 if all configured dependencies are healthy, 503 otherwise.
    */
-  @Get('health')
+  @Get("health")
   @HealthCheck()
   @HttpCode(HttpStatus.OK)
   async check(): Promise<HealthCheckResult> {
     const result = await this.health.check([
-      () => this.redis.isHealthy('redis'),
-      () => this.ingestor.isHealthy('ingestor'),
+      () => this.redis.isHealthy("redis"),
+      () => this.ingestor.isHealthy("ingestor"),
     ]);
-    if (result.status === 'ok') {
+    if (result.status === "ok") {
       return result;
     }
     throw new ServiceUnavailableException(result);
@@ -54,15 +54,15 @@ export class HealthController {
    * Readiness probe. Used by Kubernetes to determine if the pod can receive traffic.
    * Runs the same checks as /health.
    */
-  @Get('ready')
+  @Get("ready")
   @HealthCheck()
   @HttpCode(HttpStatus.OK)
   async ready(): Promise<HealthCheckResult> {
     const result = await this.health.check([
-      () => this.redis.isHealthy('redis'),
-      () => this.ingestor.isHealthy('ingestor'),
+      () => this.redis.isHealthy("redis"),
+      () => this.ingestor.isHealthy("ingestor"),
     ]);
-    if (result.status === 'ok') {
+    if (result.status === "ok") {
       return result;
     }
     throw new ServiceUnavailableException(result);
@@ -72,16 +72,16 @@ export class HealthController {
    * Liveness probe. Used by Kubernetes to determine if the pod should be restarted.
    * Returns 200 if the process is running (no dependency checks).
    */
-  @Get('live')
+  @Get("live")
   @HttpCode(HttpStatus.OK)
   live(): { status: string } {
-    return { status: 'ok' };
+    return { status: "ok" };
   }
 
   /**
    * Detailed status endpoint with system information for debugging.
    */
-  @Get('status')
+  @Get("status")
   @HttpCode(HttpStatus.OK)
   async status(): Promise<{
     status: string;
@@ -92,14 +92,14 @@ export class HealthController {
     checks: HealthCheckResult;
   }> {
     const checks = await this.health.check([
-      () => this.redis.isHealthy('redis'),
-      () => this.ingestor.isHealthy('ingestor'),
+      () => this.redis.isHealthy("redis"),
+      () => this.ingestor.isHealthy("ingestor"),
     ]);
     return {
       status: checks.status,
       uptimeSeconds: (Date.now() - startTime) / 1000,
       timestamp: Date.now(),
-      version: process.env.npm_package_version ?? '0.0.0',
+      version: process.env.npm_package_version ?? "0.0.0",
       memory: process.memoryUsage(),
       checks,
     };

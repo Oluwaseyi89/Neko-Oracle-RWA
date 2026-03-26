@@ -1,23 +1,23 @@
-import { Injectable } from '@nestjs/common';
-import { IAggregator } from '../../interfaces/aggregator.interface';
-import { NormalizedPrice } from '../../interfaces/normalized-price.interface';
+import { Injectable } from "@nestjs/common";
+import { IAggregator } from "../../interfaces/aggregator.interface";
+import { NormalizedPrice } from "../../interfaces/normalized-price.interface";
 
 /**
  * Trimmed Mean Aggregator
- * 
+ *
  * Calculates the mean after removing a percentage of the highest and
  * lowest values. For example, with a 20% trim, the highest 20% and
  * lowest 20% of prices are discarded before calculating the average.
- * 
+ *
  * Use case: Balanced approach between mean and median. Removes outliers
  * while still using most of the data.
- * 
+ *
  * Pros:
  * - Resistant to outliers (discards extremes)
  * - Uses more data than median
  * - Good balance between robustness and sensitivity
  * - Can be weighted after trimming
- * 
+ *
  * Cons:
  * - Requires sufficient data points to trim effectively
  * - Trim percentage needs careful tuning
@@ -25,17 +25,17 @@ import { NormalizedPrice } from '../../interfaces/normalized-price.interface';
  */
 @Injectable()
 export class TrimmedMeanAggregator implements IAggregator {
-  readonly name = 'trimmed-mean';
+  readonly name = "trimmed-mean";
 
   constructor(private readonly trimPercentage: number = 0.2) {
     if (trimPercentage < 0 || trimPercentage >= 0.5) {
-      throw new Error('Trim percentage must be between 0 and 0.5');
+      throw new Error("Trim percentage must be between 0 and 0.5");
     }
   }
 
   aggregate(prices: NormalizedPrice[], weights?: Map<string, number>): number {
     if (prices.length === 0) {
-      throw new Error('Cannot aggregate empty price array');
+      throw new Error("Cannot aggregate empty price array");
     }
 
     // Need at least 3 prices to trim meaningfully
@@ -51,7 +51,10 @@ export class TrimmedMeanAggregator implements IAggregator {
     const trimCount = Math.floor(sortedPrices.length * this.trimPercentage);
 
     // Trim extreme values from both ends
-    const trimmedPrices = sortedPrices.slice(trimCount, sortedPrices.length - trimCount);
+    const trimmedPrices = sortedPrices.slice(
+      trimCount,
+      sortedPrices.length - trimCount,
+    );
 
     // Calculate weighted average of trimmed prices
     return this.calculateWeightedAverage(trimmedPrices, weights);
@@ -71,7 +74,7 @@ export class TrimmedMeanAggregator implements IAggregator {
     }
 
     if (totalWeight === 0) {
-      throw new Error('Total weight cannot be zero');
+      throw new Error("Total weight cannot be zero");
     }
 
     return weightedSum / totalWeight;

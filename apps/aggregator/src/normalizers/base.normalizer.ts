@@ -1,12 +1,12 @@
-import { Logger } from '@nestjs/common';
-import { RawPrice } from '@oracle-stocks/shared';
+import { Logger } from "@nestjs/common";
+import type { RawPrice } from "@oracle-stocks/shared";
 import {
   NormalizedPriceRecord,
   NormalizedSource,
   NormalizationMetadata,
-} from '../interfaces/normalized-price.interface';
-import { Normalizer } from '../interfaces/normalizer.interface';
-import { ValidationException } from '../exceptions';
+} from "../interfaces/normalized-price.interface";
+import { Normalizer } from "../interfaces/normalizer.interface";
+import { ValidationException } from "../exceptions";
 
 /**
  * Abstract base class for all normalizers providing common functionality.
@@ -101,42 +101,42 @@ export abstract class BaseNormalizer implements Normalizer {
    */
   protected validateRawPrice(rawPrice: RawPrice): void {
     if (!rawPrice) {
-      throw new ValidationException('Raw price cannot be null or undefined');
+      throw new ValidationException("Raw price cannot be null or undefined");
     }
-    if (!rawPrice.symbol || typeof rawPrice.symbol !== 'string') {
+    if (!rawPrice.symbol || typeof rawPrice.symbol !== "string") {
       throw new ValidationException(
-        'Symbol is required and must be a string',
+        "Symbol is required and must be a string",
         rawPrice,
       );
     }
     if (
       rawPrice.price === null ||
       rawPrice.price === undefined ||
-      typeof rawPrice.price !== 'number'
+      typeof rawPrice.price !== "number"
     ) {
       throw new ValidationException(
-        'Price is required and must be a number',
+        "Price is required and must be a number",
         rawPrice,
       );
     }
     if (isNaN(rawPrice.price) || !isFinite(rawPrice.price)) {
       throw new ValidationException(
-        'Price must be a valid finite number',
+        "Price must be a valid finite number",
         rawPrice,
       );
     }
     if (rawPrice.price < 0) {
-      throw new ValidationException('Price cannot be negative', rawPrice);
+      throw new ValidationException("Price cannot be negative", rawPrice);
     }
-    if (!rawPrice.timestamp || typeof rawPrice.timestamp !== 'number') {
+    if (!rawPrice.timestamp || typeof rawPrice.timestamp !== "number") {
       throw new ValidationException(
-        'Timestamp is required and must be a number',
+        "Timestamp is required and must be a number",
         rawPrice,
       );
     }
-    if (!rawPrice.source || typeof rawPrice.source !== 'string') {
+    if (!rawPrice.source || typeof rawPrice.source !== "string") {
       throw new ValidationException(
-        'Source is required and must be a string',
+        "Source is required and must be a string",
         rawPrice,
       );
     }

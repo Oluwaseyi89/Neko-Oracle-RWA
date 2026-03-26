@@ -10,7 +10,7 @@ export interface AggregatedPrice {
   price: number;
 
   /** Method used for aggregation */
-  method: 'weighted-average' | 'median' | 'trimmed-mean';
+  method: "weighted-average" | "median" | "trimmed-mean";
 
   /** Confidence score (0-100) based on agreement between sources */
   confidence: number;

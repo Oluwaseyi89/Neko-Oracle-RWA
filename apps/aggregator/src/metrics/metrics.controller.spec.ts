@@ -1,8 +1,8 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { MetricsController } from './metrics.controller';
-import { MetricsService } from './metrics.service';
+import { Test, TestingModule } from "@nestjs/testing";
+import { MetricsController } from "./metrics.controller";
+import { MetricsService } from "./metrics.service";
 
-describe('MetricsController', () => {
+describe("MetricsController", () => {
   let controller: MetricsController;
   let metricsService: MetricsService;
 
@@ -13,8 +13,12 @@ describe('MetricsController', () => {
         {
           provide: MetricsService,
           useValue: {
-            getMetrics: jest.fn().mockResolvedValue('# HELP dummy\n# TYPE dummy counter\ndummy 0'),
-            getContentType: jest.fn().mockReturnValue('text/plain; version=0.0.4; charset=utf-8'),
+            getMetrics: jest
+              .fn()
+              .mockResolvedValue("# HELP dummy\n# TYPE dummy counter\ndummy 0"),
+            getContentType: jest
+              .fn()
+              .mockReturnValue("text/plain; version=0.0.4; charset=utf-8"),
           },
         },
       ],
@@ -24,14 +28,14 @@ describe('MetricsController', () => {
     metricsService = module.get<MetricsService>(MetricsService);
   });
 
-  it('should be defined', () => {
+  it("should be defined", () => {
     expect(controller).toBeDefined();
   });
 
-  describe('GET /metrics', () => {
-    it('should return Prometheus metrics from MetricsService', async () => {
+  describe("GET /metrics", () => {
+    it("should return Prometheus metrics from MetricsService", async () => {
       const result = await controller.getMetrics();
-      expect(result).toContain('# HELP dummy');
+      expect(result).toContain("# HELP dummy");
       expect(metricsService.getMetrics).toHaveBeenCalled();
     });
   });

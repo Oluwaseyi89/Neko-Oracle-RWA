@@ -1,4 +1,4 @@
-import { RawPrice } from '@oracle-stocks/shared';
+import { RawPrice } from "@oracle-stocks/shared";
 
 export interface PriceProvider {
   readonly name: string;

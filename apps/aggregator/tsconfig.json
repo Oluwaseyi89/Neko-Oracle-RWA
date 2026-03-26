@@ -18,7 +18,9 @@
     "forceConsistentCasingInFileNames": false,
     "noFallthroughCasesInSwitch": false,
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": ["src/*"],
+      "@oracle-stocks/shared": ["../../packages/shared/src/index.ts"],
+      "@oracle-stocks/shared/*": ["../../packages/shared/src/*"]
     }
   }
 }

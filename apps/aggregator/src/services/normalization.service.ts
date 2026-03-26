@@ -1,21 +1,21 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
-import { RawPrice } from '@oracle-stocks/shared';
+import { Injectable, Logger, OnModuleInit } from "@nestjs/common";
+import type { RawPrice } from "@oracle-stocks/shared";
 import {
   NormalizedPriceRecord,
   NormalizedSource,
-} from '../interfaces/normalized-price.interface';
+} from "../interfaces/normalized-price.interface";
 import {
   Normalizer,
   NormalizationResult,
   NormalizationFailure,
-} from '../interfaces/normalizer.interface';
+} from "../interfaces/normalizer.interface";
 import {
   AlphaVantageNormalizer,
   FinnhubNormalizer,
   YahooFinanceNormalizer,
   MockNormalizer,
-} from '../normalizers';
-import { NormalizationException } from '../exceptions';
+} from "../normalizers";
+import { NormalizationException } from "../exceptions";
 
 /**
  * Service for normalizing raw price data from multiple sources.

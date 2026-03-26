@@ -11,4 +11,4 @@ This directory contains infrastructure as code (IaC) for deploying the Stellar S
 
 ---
 
-🏗️ *Infrastructure configurations will be added as deployment requirements are defined.*
+🏗️ _Infrastructure configurations will be added as deployment requirements are defined._

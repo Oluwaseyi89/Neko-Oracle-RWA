@@ -10,4 +10,4 @@ This directory contains integration and end-to-end tests for the Stellar Stock P
 
 ---
 
-🧪 *Tests will be added as components are implemented.*
+🧪 _Tests will be added as components are implemented._

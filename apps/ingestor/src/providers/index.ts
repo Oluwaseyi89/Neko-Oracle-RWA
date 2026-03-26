@@ -1,2 +1,2 @@
-export { PriceProvider } from './provider.interface';
-export { MockProvider } from './mock.provider';
+export { PriceProvider } from "./provider.interface";
+export { MockProvider } from "./mock.provider";

@@ -13,6 +13,13 @@ The Aggregator service is responsible for calculating a single consensus price p
   - Median
   - Trimmed Mean
 
+- **Outlier Detection & Filtering**
+  - Range checks (non-positive and abrupt change detection)
+  - IQR-based detection
+  - Z-score-based detection
+  - MAD-based detection
+  - Per-source data quality metrics
+
 - **Confidence Metrics**
   - Standard deviation
   - Price spread (min/max difference)
@@ -28,14 +35,14 @@ The Aggregator service is responsible for calculating a single consensus price p
 
 ## API Endpoints (Health, Metrics & Debug)
 
-| Endpoint | Method | Purpose |
-|----------|--------|---------|
-| `/health` | GET | Full health check. Returns **200** if all configured dependencies (Redis, Ingestor) are healthy, **503** otherwise. Used for overall service health. |
-| `/ready` | GET | Readiness probe for Kubernetes. Same checks as `/health`; returns 200 when the service can accept traffic. |
-| `/live` | GET | Liveness probe for Kubernetes. Returns 200 when the process is alive (no dependency checks). |
-| `/status` | GET | Detailed system information: uptime, memory usage, dependency check results, and version. |
-| `/metrics` | GET | Prometheus metrics in [exposition format](https://prometheus.io/docs/instrumenting/exposition_formats/). Scrape this endpoint for aggregation count, latency, errors, and default Node.js metrics. |
-| `/debug/prices` | GET | Last aggregated and normalized prices held in memory. Useful for debugging without hitting external systems. |
+| Endpoint        | Method | Purpose                                                                                                                                                                                            |
+| --------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/health`       | GET    | Full health check. Returns **200** if all configured dependencies (Redis, Ingestor) are healthy, **503** otherwise. Used for overall service health.                                               |
+| `/ready`        | GET    | Readiness probe for Kubernetes. Same checks as `/health`; returns 200 when the service can accept traffic.                                                                                         |
+| `/live`         | GET    | Liveness probe for Kubernetes. Returns 200 when the process is alive (no dependency checks).                                                                                                       |
+| `/status`       | GET    | Detailed system information: uptime, memory usage, dependency check results, and version.                                                                                                          |
+| `/metrics`      | GET    | Prometheus metrics in [exposition format](https://prometheus.io/docs/instrumenting/exposition_formats/). Scrape this endpoint for aggregation count, latency, errors, and default Node.js metrics. |
+| `/debug/prices` | GET    | Last aggregated and normalized prices held in memory. Useful for debugging without hitting external systems.                                                                                       |
 
 **Health checks**: When `REDIS_URL` or `INGESTOR_URL` are set, the health check verifies connectivity. If a configured dependency is unreachable, `/health` and `/ready` return 503. If not set, that dependency is skipped (not included in the check).
 
@@ -56,6 +63,15 @@ aggregator/
 │   │       └── trimmed-mean.aggregator.ts
 │   ├── services/
 │   │   └── aggregation.service.ts   # Main aggregation service
+│   │   └── outlier-detection.service.ts
+│   ├── strategies/
+│   │   └── outlier-detectors/
+│   │       ├── range-detector.ts
+│   │       ├── iqr-detector.ts
+│   │       ├── zscore-detector.ts
+│   │       └── mad-detector.ts
+│   ├── interfaces/
+│   │   └── outlier-result.interface.ts
 │   ├── health/               # Health checks (Terminus)
 │   │   ├── health.controller.ts
 │   │   └── indicators/
@@ -79,16 +95,19 @@ aggregator/
 **Formula**: `Σ(price_i × weight_i) / Σ(weight_i)`
 
 **Use Cases**:
+
 - When you trust certain sources more than others
 - Stable markets with reliable data providers
 - Want smooth, continuous price updates
 
 **Pros**:
+
 - Rewards trusted sources
 - Produces smooth consensus prices
 - Good for stable markets
 
 **Cons**:
+
 - Susceptible to manipulation if high-weight source is compromised
 - Not resistant to outliers
 
@@ -101,17 +120,20 @@ aggregator/
 **Formula**: Middle value (or average of two middle values) after sorting
 
 **Use Cases**:
+
 - Volatile markets
 - When source reliability varies significantly
 - Protection against manipulation attempts
 - Suspicious of potential outliers
 
 **Pros**:
+
 - Highly resistant to outliers
 - Not affected by a single manipulated source
 - Simple and robust
 
 **Cons**:
+
 - Ignores majority of data points
 - Doesn't account for source reliability
 - Can be manipulated if >50% of sources are compromised
@@ -125,17 +147,20 @@ aggregator/
 **Formula**: Average after removing top X% and bottom X% of values
 
 **Use Cases**:
+
 - Balanced approach between mean and median
 - Markets with occasional outliers but mostly reliable data
 - Want to use more data than median
 
 **Pros**:
+
 - Resistant to outliers
 - Uses more data than median
 - Good balance between robustness and sensitivity
 - Can be weighted after trimming
 
 **Cons**:
+
 - Requires sufficient data points
 - Trim percentage needs tuning
 - May discard valid extreme prices in volatile markets
@@ -167,7 +192,31 @@ WEIGHT_ALPHAVANTAGE=1.5
 WEIGHT_YAHOOFINANCE=1.2
 WEIGHT_FINNHUB=1.2
 WEIGHT_DEFAULT=1.0
+
+# Outlier Detection Settings
+OUTLIER_MIN_PRICE=0
+OUTLIER_MAX_CHANGE_PERCENT=50
+OUTLIER_MAX_CHANGE_WINDOW_SECONDS=10
+OUTLIER_IQR_MULTIPLIER=1.5
+OUTLIER_ZSCORE_THRESHOLD=3
+OUTLIER_MAD_THRESHOLD=3.5
+OUTLIER_MIN_SAMPLES=3
 ```
+
+## Outlier Detection Strategies
+
+The outlier service marks suspect records instead of dropping input rows immediately. This preserves auditability and allows downstream consumers to decide whether to exclude suspicious data.
+
+- Range detector:
+  Flags non-positive prices and abrupt source-local jumps greater than `OUTLIER_MAX_CHANGE_PERCENT` within `OUTLIER_MAX_CHANGE_WINDOW_SECONDS`.
+- IQR detector:
+  Uses quartiles and `OUTLIER_IQR_MULTIPLIER` to identify values outside Tukey-style bounds.
+- Z-score detector:
+  Flags values whose absolute z-score exceeds `OUTLIER_ZSCORE_THRESHOLD`.
+- MAD detector:
+  Uses robust modified z-score against median absolute deviation and `OUTLIER_MAD_THRESHOLD`.
+
+Each flagged record includes metadata with strategy and reason code. Source quality metrics are produced as `% outliers` per source.
 
 ### Source Weights
 
@@ -175,16 +224,17 @@ Edit [src/config/source-weights.config.ts](src/config/source-weights.config.ts) 
 
 ```typescript
 export const SOURCE_WEIGHTS: Record<string, number> = {
-  'Bloomberg': 2.0,      // Premium, highly reliable
-  'Reuters': 2.0,
-  'AlphaVantage': 1.5,   // High reliability
-  'YahooFinance': 1.2,   // Standard reliability
-  'Finnhub': 1.2,
-  'default': 1.0,        // Fallback for unknown sources
+  Bloomberg: 2.0, // Premium, highly reliable
+  Reuters: 2.0,
+  AlphaVantage: 1.5, // High reliability
+  YahooFinance: 1.2, // Standard reliability
+  Finnhub: 1.2,
+  default: 1.0, // Fallback for unknown sources
 };
 ```
 
 **Weight Guidelines**:
+
 - `2.0`: Premium sources (Bloomberg, Reuters)
 - `1.2-1.5`: High reliability (major APIs)
 - `1.0`: Standard reliability
@@ -196,51 +246,61 @@ export const SOURCE_WEIGHTS: Record<string, number> = {
 ### Basic Usage
 
 ```typescript
-import { AggregationService } from './services/aggregation.service';
-import { NormalizedPrice } from './interfaces/normalized-price.interface';
+import { AggregationService } from "./services/aggregation.service";
+import { NormalizedPrice } from "./interfaces/normalized-price.interface";
 
 // Create service instance
 const aggregationService = new AggregationService();
 
 // Prepare normalized prices
 const prices: NormalizedPrice[] = [
-  { symbol: 'AAPL', price: 150.25, timestamp: Date.now(), source: 'AlphaVantage' },
-  { symbol: 'AAPL', price: 150.30, timestamp: Date.now(), source: 'YahooFinance' },
-  { symbol: 'AAPL', price: 150.20, timestamp: Date.now(), source: 'Finnhub' },
+  {
+    symbol: "AAPL",
+    price: 150.25,
+    timestamp: Date.now(),
+    source: "AlphaVantage",
+  },
+  {
+    symbol: "AAPL",
+    price: 150.3,
+    timestamp: Date.now(),
+    source: "YahooFinance",
+  },
+  { symbol: "AAPL", price: 150.2, timestamp: Date.now(), source: "Finnhub" },
 ];
 
 // Aggregate with default settings
-const result = aggregationService.aggregate('AAPL', prices);
+const result = aggregationService.aggregate("AAPL", prices);
 
 console.log(`Consensus Price: $${result.price.toFixed(2)}`);
 console.log(`Confidence: ${result.confidence.toFixed(1)}%`);
-console.log(`Sources: ${result.sources.join(', ')}`);
+console.log(`Sources: ${result.sources.join(", ")}`);
 ```
 
 ### Custom Options
 
 ```typescript
 // Use median method with custom settings
-const result = aggregationService.aggregate('AAPL', prices, {
-  method: 'median',
+const result = aggregationService.aggregate("AAPL", prices, {
+  method: "median",
   minSources: 5,
-  timeWindowMs: 60000,  // 1 minute
+  timeWindowMs: 60000, // 1 minute
 });
 
 // Use trimmed mean with custom trim percentage
-const result = aggregationService.aggregate('GOOGL', prices, {
-  method: 'trimmed-mean',
-  trimPercentage: 0.25,  // Remove 25% from each end
+const result = aggregationService.aggregate("GOOGL", prices, {
+  method: "trimmed-mean",
+  trimPercentage: 0.25, // Remove 25% from each end
 });
 
 // Use custom weights
 const customWeights = new Map([
-  ['Bloomberg', 3.0],
-  ['AlphaVantage', 1.0],
+  ["Bloomberg", 3.0],
+  ["AlphaVantage", 1.0],
 ]);
 
-const result = aggregationService.aggregate('MSFT', prices, {
-  method: 'weighted-average',
+const result = aggregationService.aggregate("MSFT", prices, {
+  method: "weighted-average",
   customWeights,
 });
 ```
@@ -249,13 +309,28 @@ const result = aggregationService.aggregate('MSFT', prices, {
 
 ```typescript
 const pricesBySymbol = new Map([
-  ['AAPL', [/* prices for AAPL */]],
-  ['GOOGL', [/* prices for GOOGL */]],
-  ['MSFT', [/* prices for MSFT */]],
+  [
+    "AAPL",
+    [
+      /* prices for AAPL */
+    ],
+  ],
+  [
+    "GOOGL",
+    [
+      /* prices for GOOGL */
+    ],
+  ],
+  [
+    "MSFT",
+    [
+      /* prices for MSFT */
+    ],
+  ],
 ]);
 
 const results = aggregationService.aggregateMultiple(pricesBySymbol, {
-  method: 'weighted-average',
+  method: "weighted-average",
   minSources: 3,
 });
 
@@ -306,13 +381,16 @@ Confidence score (0-100) is calculated based on:
    - Normalized by price scale
 
 **Example**:
+
 - 5 sources, 1% spread, low deviation → ~90% confidence
 - 3 sources, 10% spread, high deviation → ~30% confidence
 
 ## Features
 
 ### Data Reception Layer
+
 Implemented via `DataReceptionService`, this layer connects to Ingestor services to receive real-time and historical data.
+
 - **WebSocket Client**: Real-time price streaming with exponential backoff reconnection.
 - **HTTP Fallback**: Retrieval of historical data and latest price snapshots.
 - **Event-Driven**: Emits `price.received` events using `EventEmitter2`.
@@ -397,7 +475,7 @@ The service throws errors for invalid inputs:
 
 ```typescript
 try {
-  const result = aggregationService.aggregate('AAPL', prices);
+  const result = aggregationService.aggregate("AAPL", prices);
 } catch (error) {
   // Possible errors:
   // - "Symbol cannot be empty"
@@ -419,38 +497,40 @@ try {
 ```typescript
 @Injectable()
 export class MyCustomAggregator implements IAggregator {
-  readonly name = 'my-custom';
+  readonly name = "my-custom";
 
   aggregate(prices: NormalizedPrice[], weights?: Map<string, number>): number {
     // Your implementation
   }
 }
 ```
+
 apps/aggregator/
 ├── src/
-│   ├── main.ts                    # Application entry point
-│   ├── app.module.ts              # Root module
-│   ├── interfaces/                # Type definitions
-│   │   ├── normalized-price.interface.ts
-│   │   └── normalizer.interface.ts
-│   ├── normalizers/               # Source-specific normalizers
-│   │   ├── base.normalizer.ts
-│   │   ├── alpha-vantage.normalizer.ts
-│   │   ├── finnhub.normalizer.ts
-│   │   ├── yahoo-finance.normalizer.ts
-│   │   └── mock.normalizer.ts
-│   ├── services/                  # Business logic
-│   │   └── normalization.service.ts
-│   ├── modules/                   # Feature modules
-│   │   └── normalization.module.ts
-│   └── exceptions/                # Custom exceptions
-│       └── normalization.exception.ts
-├── .env.example         # Example environment variables
-├── nest-cli.json        # NestJS CLI configuration
-├── package.json         # Dependencies and scripts
-├── tsconfig.json        # TypeScript configuration
-└── README.md           # This file
-```
+│ ├── main.ts # Application entry point
+│ ├── app.module.ts # Root module
+│ ├── interfaces/ # Type definitions
+│ │ ├── normalized-price.interface.ts
+│ │ └── normalizer.interface.ts
+│ ├── normalizers/ # Source-specific normalizers
+│ │ ├── base.normalizer.ts
+│ │ ├── alpha-vantage.normalizer.ts
+│ │ ├── finnhub.normalizer.ts
+│ │ ├── yahoo-finance.normalizer.ts
+│ │ └── mock.normalizer.ts
+│ ├── services/ # Business logic
+│ │ └── normalization.service.ts
+│ ├── modules/ # Feature modules
+│ │ └── normalization.module.ts
+│ └── exceptions/ # Custom exceptions
+│ └── normalization.exception.ts
+├── .env.example # Example environment variables
+├── nest-cli.json # NestJS CLI configuration
+├── package.json # Dependencies and scripts
+├── tsconfig.json # TypeScript configuration
+└── README.md # This file
+
+````
 
 ## Data Normalization
 
@@ -474,20 +554,21 @@ interface NormalizedPrice {
     transformations: string[]; // List of transformations applied
   };
 }
-```
+````
 
 ### Supported Sources and Transformations
 
-| Source | Detected By | Symbol Transformations |
-|--------|-------------|------------------------|
-| **Alpha Vantage** | `alphavantage`, `alpha_vantage`, `alpha-vantage` | Removes `.US`, `.NYSE`, `.NASDAQ`, `.LSE`, `.TSX`, `.ASX`, `.HK` suffixes |
-| **Finnhub** | `finnhub` | Removes `US-`, `CRYPTO-`, `FX-`, `INDICES-` prefixes |
+| Source            | Detected By                                               | Symbol Transformations                                                                                                      |
+| ----------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| **Alpha Vantage** | `alphavantage`, `alpha_vantage`, `alpha-vantage`          | Removes `.US`, `.NYSE`, `.NASDAQ`, `.LSE`, `.TSX`, `.ASX`, `.HK` suffixes                                                   |
+| **Finnhub**       | `finnhub`                                                 | Removes `US-`, `CRYPTO-`, `FX-`, `INDICES-` prefixes                                                                        |
 | **Yahoo Finance** | `yahoo`, `yahoofinance`, `yahoo_finance`, `yahoo-finance` | Removes `.L`, `.T`, `.AX`, `.HK`, `.SI`, `.KS`, `.TW`, `.NS`, `.BO`, `.TO`, `.DE`, `.PA` suffixes; removes `^` index prefix |
-| **Mock** | `mock` | Basic cleanup (trim, uppercase) |
+| **Mock**          | `mock`                                                    | Basic cleanup (trim, uppercase)                                                                                             |
 
 ### Common Transformations
 
 All normalizers apply these transformations:
+
 - **Symbol**: Trimmed and uppercased
 - **Price**: Rounded to 4 decimal places
 - **Timestamp**: Converted to ISO 8601 UTC format
@@ -524,7 +605,7 @@ const { successful, failed } = this.normalizationService.normalizeManyWithErrors
 2. Register in `AggregationService` constructor:
 
 ```typescript
-this.aggregators.set('my-custom', new MyCustomAggregator());
+this.aggregators.set("my-custom", new MyCustomAggregator());
 ```
 
 3. Add comprehensive tests

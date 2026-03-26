@@ -1,13 +1,12 @@
-import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { Injectable } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import {
   HealthIndicator,
   HealthIndicatorResult,
   HealthCheckError,
-} from '@nestjs/terminus';
-import { HttpService } from '@nestjs/axios';
-import { firstValueFrom, timeout } from 'rxjs';
-
+} from "@nestjs/terminus";
+import { HttpService } from "@nestjs/axios";
+import { firstValueFrom, timeout } from "rxjs";
 
 @Injectable()
 export class IngestorHealthIndicator extends HealthIndicator {
@@ -21,12 +20,14 @@ export class IngestorHealthIndicator extends HealthIndicator {
   }
 
   async isHealthy(key: string): Promise<HealthIndicatorResult> {
-    const baseUrl = this.configService.get<string>('INGESTOR_URL');
+    const baseUrl = this.configService.get<string>("INGESTOR_URL");
     if (!baseUrl) {
-      return { [key]: { status: 'up', message: 'Ingestor not configured (skipped)' } };
+      return {
+        [key]: { status: "up", message: "Ingestor not configured (skipped)" },
+      };
     }
 
-    const url = baseUrl.replace(/\/$/, '') + '/prices/raw';
+    const url = baseUrl.replace(/\/$/, "") + "/prices/raw";
     try {
       const response = await firstValueFrom(
         this.httpService
@@ -37,15 +38,15 @@ export class IngestorHealthIndicator extends HealthIndicator {
           .pipe(timeout(IngestorHealthIndicator.TIMEOUT_MS)),
       );
       if (response.status >= 200 && response.status < 400) {
-        return { [key]: { status: 'up', message: 'Ingestor is reachable' } };
+        return { [key]: { status: "up", message: "Ingestor is reachable" } };
       }
-      throw new HealthCheckError('Ingestor check failed', {
-        [key]: { status: 'down', message: `HTTP ${response.status}` },
+      throw new HealthCheckError("Ingestor check failed", {
+        [key]: { status: "down", message: `HTTP ${response.status}` },
       });
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unknown error';
-      throw new HealthCheckError('Ingestor check failed', {
-        [key]: { status: 'down', message },
+      const message = err instanceof Error ? err.message : "Unknown error";
+      throw new HealthCheckError("Ingestor check failed", {
+        [key]: { status: "down", message },
       });
     }
   }

@@ -9,7 +9,7 @@ export interface AggregationConfig {
   timeWindowMs: number;
 
   /** Default aggregation method to use */
-  defaultMethod: 'weighted-average' | 'median' | 'trimmed-mean';
+  defaultMethod: "weighted-average" | "median" | "trimmed-mean";
 
   /** Percentage of extremes to trim in trimmed-mean (0.0 to 0.5) */
   trimmedMeanPercentage: number;

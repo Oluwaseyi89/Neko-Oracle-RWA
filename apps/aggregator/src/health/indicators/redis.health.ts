@@ -1,11 +1,11 @@
-import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { Injectable } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import {
   HealthIndicator,
   HealthIndicatorResult,
   HealthCheckError,
-} from '@nestjs/terminus';
-import Redis from 'ioredis';
+} from "@nestjs/terminus";
+import Redis from "ioredis";
 @Injectable()
 export class RedisHealthIndicator extends HealthIndicator {
   constructor(private readonly configService: ConfigService) {
@@ -13,9 +13,11 @@ export class RedisHealthIndicator extends HealthIndicator {
   }
 
   async isHealthy(key: string): Promise<HealthIndicatorResult> {
-    const redisUrl = this.configService.get<string>('REDIS_URL');
+    const redisUrl = this.configService.get<string>("REDIS_URL");
     if (!redisUrl) {
-      return { [key]: { status: 'up', message: 'Redis not configured (skipped)' } };
+      return {
+        [key]: { status: "up", message: "Redis not configured (skipped)" },
+      };
     }
 
     let redis: Redis | null = null;
@@ -28,11 +30,11 @@ export class RedisHealthIndicator extends HealthIndicator {
       await redis.connect();
       const pong = await redis.ping();
       await redis.quit();
-      if (pong === 'PONG') {
-        return { [key]: { status: 'up', message: 'Redis is reachable' } };
+      if (pong === "PONG") {
+        return { [key]: { status: "up", message: "Redis is reachable" } };
       }
-      throw new HealthCheckError('Redis check failed', {
-        [key]: { status: 'down', message: 'PING did not return PONG' },
+      throw new HealthCheckError("Redis check failed", {
+        [key]: { status: "down", message: "PING did not return PONG" },
       });
     } catch (err) {
       if (redis) {
@@ -42,9 +44,9 @@ export class RedisHealthIndicator extends HealthIndicator {
           // ignore
         }
       }
-      const message = err instanceof Error ? err.message : 'Unknown error';
-      throw new HealthCheckError('Redis check failed', {
-        [key]: { status: 'down', message },
+      const message = err instanceof Error ? err.message : "Unknown error";
+      throw new HealthCheckError("Redis check failed", {
+        [key]: { status: "down", message },
       });
     }
   }

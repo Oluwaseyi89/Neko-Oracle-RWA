@@ -2,11 +2,11 @@
  * Enum for standardized source identifiers
  */
 export enum NormalizedSource {
-  ALPHA_VANTAGE = 'alpha_vantage',
-  FINNHUB = 'finnhub',
-  YAHOO_FINANCE = 'yahoo_finance',
-  MOCK = 'mock',
-  UNKNOWN = 'unknown',
+  ALPHA_VANTAGE = "alpha_vantage",
+  FINNHUB = "finnhub",
+  YAHOO_FINANCE = "yahoo_finance",
+  MOCK = "mock",
+  UNKNOWN = "unknown",
 }
 
 /**
