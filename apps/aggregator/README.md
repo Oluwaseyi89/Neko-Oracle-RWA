@@ -517,6 +517,88 @@ const results = this.normalizationService.normalizeMany(rawPrices);
 const { successful, failed } = this.normalizationService.normalizeManyWithErrors(rawPrices);
 ```
 
+## Testing Strategy
+
+The Aggregator service includes comprehensive test coverage for unit and integration testing.
+
+### Test Structure
+
+```
+test/
+├── integration/
+│   └── aggregation-pipeline.integration.spec.ts    # Complete pipeline tests
+```
+
+### Running Tests
+
+**Unit Tests** (default, fast execution):
+```bash
+npm run test                    # Run all unit tests
+npm run test:watch             # Watch mode
+npm run test:cov               # With coverage report
+```
+
+**Integration Tests** (tests complete pipeline):
+```bash
+npm run test:integration       # Run integration tests
+npm run test:integration:cov   # With coverage report
+npm run test:all               # Unit + Integration tests
+```
+
+### Test Coverage
+
+**Unit Tests** (src/**/*.spec.ts):
+- Service isolation and correctness
+- Strategy implementations (Weighted Average, Median, Trimmed Mean)
+- Utility functions
+- Edge cases and error handling
+- Target: >85% coverage
+
+**Integration Tests** (test/integration/):
+- End-to-end normalization pipeline
+- Complete aggregation pipeline
+- Multi-source consensus calculation
+- Confidence metrics computation
+- All aggregation methods comparison
+- Edge cases (single source, empty arrays, many sources)
+- Price spread and volatility scenarios
+
+### Test Scenarios Covered
+
+1. **High Confidence** - Closely agreeing prices from multiple sources
+2. **Volatile Market** - High price spread scenarios
+3. **Single Source** - Graceful handling of minimal data
+4. **Many Sources** - Scalability with 20+ sources
+5. **Different Methods** - Validation of all aggregation strategies
+6. **Complete Pipeline** - Raw → Normalized → Aggregated flow
+
+### Running Integration Tests
+
+```bash
+# Run integration tests with single-threaded execution
+npm run test:integration
+
+# Run with coverage
+npm run test:integration:cov
+
+# Run specific test file
+npm run test:integration -- aggregation-pipeline.integration.spec
+
+# Watch mode
+npm run test:integration -- --watch
+```
+
+### Test Output
+
+Integration tests validate:
+- ✅ Normalization correctness
+- ✅ Confidence scoring (high vs volatile scenarios)
+- ✅ Weighted average aggregation
+- ✅ Median aggregation
+- ✅ Trimmed mean aggregation
+- ✅ Multi-source extraction
+- ✅ End-to-end pipeline
+
 ## Status
 
 🚧 Under construction - Aggregation and filtering logic will be implemented in subsequent issues.

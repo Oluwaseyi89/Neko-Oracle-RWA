@@ -13,6 +13,10 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
+    "test:integration": "jest --config jest.integration.config.js --runInBand",
+    "test:integration:cov": "jest --config jest.integration.config.js --coverage --runInBand",
+    "test:e2e": "jest --config jest.integration.config.js --testPathPattern=e2e --runInBand",
+    "test:all": "npm run test && npm run test:integration",
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
@@ -63,6 +67,9 @@
     ],
     "rootDir": "src",
     "testRegex": ".*\\.spec\\.ts$",
+    "testPathIgnorePatterns": [
+      "<rootDir>/../test/"
+    ],
     "transform": {
       "^.+\\.(t|j)s$": "ts-jest"
     },
